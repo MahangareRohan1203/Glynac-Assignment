@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    env_file:
+      - .env
+
+    ports:
+      - "5432:5432"
+    # environment:
+    #   POSTGRES_USER: postgres
+    #   POSTGRES_PASSWORD: password
+    #   POSTGRES_DB: customer_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mock-server:
+    build: ./mock-server
+    container_name: flask_mock
+    ports:
+      - "5000:5000"
+    depends_on:
+      - postgres
+    env_file:
+      - .env
+
+  pipeline-service:
+    build: ./pipeline-service
+    container_name: fastapi_pipeline
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - mock-server
+    env_file:
+      - .env
+        
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3    
+
+volumes:
+  postgres_data:
